@@ -1971,8 +1971,14 @@ function normSheetDate(v, ym, opt: any = {}) {
 //   「出勤…登録番号…業務名…」ヘッダ行 → 人数分のデータ行(FALSE埋めで終端)
 // の構造。ヘッダ行(登録番号を含む行)を見つけるたびに直前メタから日付/会場/搬入終了/終演/2stを拾う。
 function parseFormatC(rows, cfg, fileDate) {
-  const curYear = new Date(Date.now() + 9 * 3600e3).getFullYear();
-  const ym0 = String(curYear) + '-01';
+  // メタ行の「6/13(土)」のような年省略の日付を補うための基準年月。
+  // 常に「年-01」固定だと、normSheetDate側の年またぎ補正(基準月1月×検出月12月→前年扱い)が
+  // 12月の台帳を処理するたびに誤発動し、本来「今年の12月」であるべき日付が「前年の12月」に
+  // ズレて登録されない不具合があった(2026年12月に実際発生)。fileDateが分かっていればその年月を、
+  // 無ければ実行時点(JST)の年月を基準にする。
+  const now = new Date(Date.now() + 9 * 3600e3);
+  const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const ym0 = (fileDate && /^\d{4}-\d{2}/.test(fileDate)) ? fileDate.slice(0, 7) : nowYm;
 
   // OUT = 退勤と終了予定の遅い方(早朝<6:00は翌日扱い)
   const laterTime = (a, b) => {
